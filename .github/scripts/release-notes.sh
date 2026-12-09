@@ -25,14 +25,9 @@ for path in "$dir"/*.rpm; do
     fedora="${BASH_REMATCH[1]}"
     arch="${BASH_REMATCH[2]}"
     sum="$(sha256sum "$path" | cut -d ' ' -f 1)"
-    if [[ $arch == src ]]; then
-        source_row="| Source | | [$file]($url/$file) | \`$sum\` |"
-    else
-        package="$file"
-        echo "| Fedora $fedora | $arch | [$file]($url/$file) | \`$sum\` |"
-    fi
+    package="$file"
+    echo "| Fedora $fedora | $arch | [$file]($url/$file) | \`$sum\` |"
 done
-echo "${source_row:?there is no source package}"
 cat <<NOTES
 
 Download the package, \`SHA256SUMS\` and \`RPM-GPG-KEY-sdboot-restore\` to the same directory. Check them before installing, as explained in [Verifying the package](https://github.com/Joel-193/sdboot-restore#verifying-the-package):
@@ -40,7 +35,7 @@ Download the package, \`SHA256SUMS\` and \`RPM-GPG-KEY-sdboot-restore\` to the s
 \`\`\`
 sha256sum -c --ignore-missing SHA256SUMS
 sudo rpm --import RPM-GPG-KEY-sdboot-restore
-rpm -Kv ${package:?there is no binary package}
+rpm -Kv $package
 sudo dnf install ./$package
 \`\`\`
 

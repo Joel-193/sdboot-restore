@@ -1,5 +1,5 @@
 #!/usr/bin/bash
-# Builds the RPMs with the crates packaged in Fedora.
+# Builds the RPM with the crates packaged in Fedora.
 # Installs packages: run it as root in a disposable Fedora container.
 set -euo pipefail
 
@@ -26,6 +26,6 @@ elif (( status != 0 )); then
     exit "$status"
 fi
 
-"${rpmbuild[@]}" -ba "$spec"
+"${rpmbuild[@]}" -bb "$spec"
 # Without the debug packages.
-cp "$top"/RPMS/*/sdboot-restore-[0-9]*.rpm "$top"/SRPMS/*.src.rpm "$output/"
+cp "$top"/RPMS/*/sdboot-restore-[0-9]*.rpm "$output/"
