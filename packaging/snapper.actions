@@ -1,0 +1,12 @@
+# Snapper pre/post snapshots (config "root") for every dnf5 transaction.
+# Format: callback:filter:direction:options:command
+# host-only: not triggered by dnf --installroot.
+
+# 1) Short description, stored in tmp.snapper_descr.
+pre_transaction:::enabled=host-only:/usr/bin/sdboot-restore describe ${pid}
+
+# 2) Pre snapshot; its number is stored in tmp.snapper_pre_number.
+pre_transaction:::enabled=host-only:/usr/bin/sh -c echo\ "tmp.snapper_pre_number=$(snapper\ -c\ root\ create\ -t\ pre\ -c\ number\ -p\ -d\ '${tmp.snapper_descr}')"
+
+# 3) Matching post snapshot, only if there is a pre one; then clear the variables.
+post_transaction:::enabled=host-only:/usr/bin/sh -c [\ -n\ "${tmp.snapper_pre_number}"\ ]\ &&\ snapper\ -c\ root\ create\ -t\ post\ --pre-number\ "${tmp.snapper_pre_number}"\ -c\ number\ -d\ '${tmp.snapper_descr}'\ ;\ echo\ tmp.snapper_pre_number\ ;\ echo\ tmp.snapper_descr

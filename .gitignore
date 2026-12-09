@@ -1,0 +1,6 @@
+# Rust build output
+/target
+
+# Local AI assistant files
+CLAUDE.md
+/.claude/

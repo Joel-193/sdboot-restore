@@ -1,0 +1,6 @@
+#!/usr/bin/sh
+# kernel-install plugin: shortens the boot menu titles after 90-loaderentry
+# has written the kernel entries.
+case "$1" in
+    add|remove) exec /usr/bin/sdboot-restore titles ;;
+esac

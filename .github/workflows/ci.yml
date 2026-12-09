@@ -1,0 +1,23 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    container: fedora:45
+    steps:
+      - run: dnf -y install git-core gcc cargo clippy rustfmt cargo-deny ShellCheck
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings -W clippy::pedantic
+      - run: cargo test --locked
+      - run: cargo deny check
+      - run: shellcheck tests/btrfs.sh tests/fake-bin/* packaging/*.install .github/scripts/*.sh

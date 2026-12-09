@@ -1,0 +1,7 @@
+#!/bin/sh
+# Stands in for bootctl --print-boot-path.
+if [ "$1" != --print-boot-path ] || [ -z "$FAKE_BOOT_PATH" ]; then
+    echo "no ESP found" >&2
+    exit 1
+fi
+echo "$FAKE_BOOT_PATH"

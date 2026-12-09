@@ -1,0 +1,23 @@
+# /etc/sdboot-restore.toml
+# Every key is optional; these are the defaults.
+# Check your changes with: sdboot-restore config check
+
+[titles]
+# Variables: {fedora}=45, {kernel}=7.3.7, {kernel_full}=7.3.7-300.fc45.x86_64
+kernel = "Fedora {fedora} - Kernel {kernel}"
+# Variables: {num}, {type}, {date}, {description}
+snapshot = "Snapshot {num} - {description}"
+
+[describe]
+packages = 1            # packages shown before "..."
+options = false         # include options (-y, --refresh, --setopt=...)
+max_length = 40         # longer descriptions are cut with "..."
+offline = "dnf offline" # text for "dnf5 offline _execute"
+
+[restore]
+device = "/dev/mapper/root"
+root_subvol = "@"
+snap_dir = ".snapshots"
+broken_prefix = "@.broken"
+discarded_prefix = "@.discarded"
+esp = ""                # empty: ask `bootctl --print-boot-path`

@@ -1,0 +1,68 @@
+# Pushing the tag vX.Y.Z builds and signs the RPMs and leaves a DRAFT release,
+# which the maintainer reviews and publishes.
+# Run by hand, it only builds: the unsigned RPMs are in the artifacts.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: fedora:45
+    steps:
+      - run: dnf -y install git-core
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the version and pack the source
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml)"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+              [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "the tag is not v$version"; exit 1; }
+              bash .github/scripts/release-notes.sh "$version"
+          fi
+          git archive --prefix="sdboot-restore-$version/" --output="sdboot-restore-$version.tar.gz" HEAD
+      - name: Build the RPMs
+        run: bash .github/scripts/build-rpm.sh sdboot-restore-*.tar.gz rpms
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-rpms
+          path: rpms/
+          if-no-files-found: error
+
+  # Apart from the build, so the code that is compiled never sees the key.
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    container: fedora:45
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - run: dnf -y install git-core gnupg2 rpm-sign gh
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-rpms
+          path: rpms
+      - name: Sign
+        env:
+          RPM_SIGNING_KEY: ${{ secrets.RPM_SIGNING_KEY }}
+        run: bash .github/scripts/sign-release.sh rpms
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          bash .github/scripts/release-notes.sh "$version" rpms > notes.md
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+              --title "$version" --notes-file notes.md rpms/*
